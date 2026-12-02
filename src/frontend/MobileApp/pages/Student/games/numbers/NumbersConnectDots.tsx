@@ -28,6 +28,7 @@ const ANIMAL_ART: Record<AnimalKind, string> = {
 const INTRO: LevelIntroContent = {
   title: "Connect the Dots!",
   subtitle: "Drag a line from 1 to 2, then 3, and so on to find the hidden animal.",
+  gameId: "dots",
   speech: "Start at number one. Drag a line to two, then three, and keep going to find the hidden animal!",
   compact: true,
 };
@@ -172,7 +173,7 @@ export default function NumbersConnectDots() {
 
   useEffect(() => {
     if (!clock.playing || !soundEnabled) return;
-    speakKidPrompt(`Connect 1 to ${level.max}!`, { interrupt: false });
+    speakKidPrompt(`Connect 1 to ${level.max}!`, { interrupt: false, recordings: [`1-${level.max}`] });
   }, [clock.playing, level.max, soundEnabled]);
 
   const finish = useCallback(() => {
@@ -254,9 +255,7 @@ export default function NumbersConnectDots() {
 
   return (
     <div className="ssm ndots">
-      <NumbersMiniChrome
-        mapTitle="Dots Quest"
-        mapOpen={mapOpen}
+      <NumbersMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

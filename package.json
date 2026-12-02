@@ -9,6 +9,7 @@
     "android:usb": "node ./scripts/android-usb-live.mjs",
     "android:live": "node ./scripts/android-usb-live.mjs",
     "android:offline": "node ./scripts/android-offline.mjs",
+    "android:watch": "node ./scripts/android-packaged-watch.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

@@ -27,6 +27,7 @@ const SHAPE_LABEL: Record<TraceKind, string> = {
 const INTRO: LevelIntroContent = {
   title: "Trace the Shape!",
   subtitle: "Drag your finger along the outline. A little over the line is okay.",
+  gameId: "trace",
   speech: "Trace the shape with your finger. Follow the outline. It is okay if you go a little over the line.",
   compact: true,
 };
@@ -307,9 +308,7 @@ export default function ShapesStarTrace() {
 
   return (
     <div className="ssm ssm--trace">
-      <ShapesMiniChrome
-        mapTitle="Trace Quest"
-        mapOpen={mapOpen}
+      <ShapesMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

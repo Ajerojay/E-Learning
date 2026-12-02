@@ -29,6 +29,7 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const INTRO: LevelIntroContent = {
   title: "Load the Train!",
   subtitle: "Start at the front of the train, then put the letters in order.",
+  gameId: "train",
   speech: "Load the train! Start at the front, then put the letters in order.",
   compact: true,
 };
@@ -256,7 +257,7 @@ export default function LettersAlphabetTrain() {
     setPageIndex(nextPage);
     showPage(pages[nextPage]);
     setMessage("New letters! Start at the front of the train.");
-    if (soundEnabled) speakKidPrompt("More letters! Start at the front of the train.", { interrupt: true });
+    if (soundEnabled) speakKidPrompt("More letters! Start at the front of the train.", { interrupt: true, recordings: ["remindalphabettrain"] });
   };
 
   const onDragEnd = (event: DragEndEvent) => {
@@ -284,14 +285,12 @@ export default function LettersAlphabetTrain() {
     }
     setWrong((count) => count + 1);
     setMessage("Put the letters in order!");
-    if (soundEnabled) speakKidPrompt("Put them in order!", { interrupt: true });
+    if (soundEnabled) speakKidPrompt("Put them in order!", { interrupt: true, recordings: ["wrongalphabettrain"] });
   };
 
   return (
     <div className="ssm lat">
-      <LettersMiniChrome
-        mapTitle="Train Quest"
-        mapOpen={mapOpen}
+      <LettersMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

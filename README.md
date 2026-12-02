@@ -128,7 +128,7 @@ npm.cmd run android:offline
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to an Android phone and open it to install (allow installs from that file source if prompted). This debug APK is for testing/sideloading, not a Play Store release. Packaged screens and cached games do not rely on a specific Wi-Fi network; sign-in, notifications, and cloud sync still need internet access. This Android project supports Android 7.0 (API 24) and newer.
 
-Offline play does not provide live code updates: after changing the app, rebuild/sync and press **Run** in Android Studio to install the new package. The live-reload workflow below is development-only and requires the phone to reach the laptop's current address.
+To rebuild and install the packaged APK automatically while you edit, keep `npm run android:watch` running on your computer. Connect one Android device with USB debugging enabled, or set `ANDROID_SERIAL` to pick a device when several are connected. The watcher installs the latest successful build when that device is available. The installed app can run unplugged and uses Wi-Fi or mobile data for online features.
 
 If Android opens to a blank screen because it is still pointing at an old live-reload URL, install a true offline package and Run again:
 

@@ -15,7 +15,7 @@ import {
   COUNTDOWN_READY_SUBTITLE,
   type LevelIntroContent,
 } from "../shared/levelIntro";
-import { speakNative } from "../../../../nativeTts";
+import { speakNative, tryPlayTagalogPrompt } from "../../../../nativeTts";
 import QuestLevelSelect from "../shared/QuestLevelSelect";
 import ChildMusicToggle from "../../ChildMusicToggle";
 import { useQuestLevelGate, useStarTimeUp, useWrongAttemptGameOver } from "../shared/questLevelMap";
@@ -225,6 +225,7 @@ export default function LetterQuestPage({ mobileApp = false }: { mobileApp?: boo
   const levelNames = ["Easy", "Medium", "Hard"];
 
   const LETTER_GAME_INTRO: LevelIntroContent = {
+    gameId: "match",
     title: "Match the letters!",
     subtitle: "Match each apple to the basket with the same letter.",
     speech:
@@ -352,7 +353,8 @@ export default function LetterQuestPage({ mobileApp = false }: { mobileApp?: boo
       // ignore
     }
   };
-  const speakFeedback = (text: string) => {
+  const speakFeedback = (text: string, recording?: string) => {
+    if (soundEnabled && recording && tryPlayTagalogPrompt([recording], () => {}, () => speakFeedback(text))) return;
   try {
     if (!soundEnabled) return;
     if (speakNative(text, { interrupt: true, rate: 0.9, pitch: 1.2 })) return;
@@ -575,7 +577,7 @@ const handleDrop = (e: any) => {
 
       setFeedback(randomGood);
 
-      speakFeedback("Great job!");
+      speakFeedback("Great job!", "nice");
 
       const updated = level3Remaining.filter(
         (b) => b.letter !== letter
@@ -643,7 +645,7 @@ const handleDrop = (e: any) => {
 
       setFeedback(randomEncourage);
 
-      speakFeedback("Try again!");
+      speakFeedback("Try again!", "try-again");
 
       persistLetterProgress(
         levelIndex,
@@ -689,7 +691,7 @@ const handleDrop = (e: any) => {
 
     setFeedback(randomGood);
 
-    speakFeedback("Great job!");
+    speakFeedback("Great job!", "nice");
 
     setSelected(null);
 
@@ -725,7 +727,7 @@ const handleDrop = (e: any) => {
 
     setFeedback(randomEncourage);
 
-    speakFeedback("Try again!");
+    speakFeedback("Try again!", "try-again");
 
     persistLetterProgress(
       levelIndex,
@@ -858,7 +860,7 @@ const handleDrop = (e: any) => {
     <div className={`cq-page${mobileApp ? " cq-page--mobile-app" : ""}${isFinished ? " cq-page--finished" : ""}`}>
       {mapOpen && (
         <QuestLevelSelect
-          title="Letter Quest"
+          gameId={LETTER_GAME_INTRO.gameId}
           unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {
@@ -1205,6 +1207,7 @@ const handleDrop = (e: any) => {
         <GameOverlay isOpen={isFinished}>
           <GamePopup
             title="Amazing! You completed all letter levels!"
+            recording={soundEnabled ? "finishletters" : undefined}
             timeLeft={timeLeft}
             wrong={wrongAttempts}
             subtitle={`Progress: ${progress}/${totalItems} | Wrong Attempts: ${wrongAttempts}`}

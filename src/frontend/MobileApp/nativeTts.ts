@@ -1,3 +1,6 @@
+import type { ChildLanguage } from "../../backend/childLanguage";
+import { getTagalogInstructionUrl } from "./pages/Student/tagalogInstructions";
+
 type AndroidTtsBridge = {
   speak: (text: string, rate: number, pitch: number, interrupt: boolean) => void;
   speakTracked?: (text: string, rate: number, pitch: number, interrupt: boolean, utteranceId: string) => void;
@@ -72,9 +75,12 @@ export function speakNative(
   text: string,
   options: { interrupt?: boolean; rate?: number; pitch?: number; force?: boolean } = {}
 ) {
-  if (!text || !window.AndroidTts) return false;
-  if (isSpeechMuted() && !options.force) return true;
-  window.AndroidTts.speak(
+  const bridge = window.AndroidTts;
+  if (!text) return false;
+  if (bridge && isSpeechMuted() && !options.force) return true;
+  if (options.interrupt !== false) cancelRecording?.();
+  if (!bridge) return false;
+  bridge.speak(
     text,
     Math.min(options.rate ?? 0.9, 0.95),
     options.pitch ?? 1.2,
@@ -83,7 +89,10 @@ export function speakNative(
   return true;
 }
 
+let cancelRecording: (() => void) | undefined;
+
 export function cancelNativeSpeech() {
+  cancelRecording?.();
   clearFollowUps();
   flushReadyAt = 0;
   window.AndroidTts?.cancel();
@@ -131,7 +140,62 @@ type KidPromptOptions = {
   onStart?: () => void;
   onEnd?: () => void;
   force?: boolean;
+  recordings?: readonly string[];
 };
+
+export function tryPlayTagalogPrompt(
+  keys: readonly string[],
+  onEnd: () => void,
+  onError: () => void,
+  options: { language?: ChildLanguage; onStart?: () => void } = {},
+) {
+  const urls = keys.map((key) => getTagalogInstructionUrl(key, options.language));
+  if (!urls.length || urls.some((url) => !url)) return false;
+
+  cancelNativeSpeech();
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+  const play = (index: number) => {
+    const url = urls[index];
+    if (!url) {
+      onEnd();
+      return;
+    }
+
+    const audio = new Audio(url);
+    let timer = 0;
+    const stop = () => {
+      window.clearTimeout(timer);
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      cancelRecording = undefined;
+    };
+    const fail = () => {
+      if (cancelRecording !== stop) return;
+      stop();
+      onError();
+    };
+
+    cancelRecording = stop;
+    audio.onended = () => {
+      stop();
+      play(index + 1);
+    };
+    audio.onerror = fail;
+    timer = window.setTimeout(fail, 5000);
+    void audio.play().then(() => {
+      if (cancelRecording !== stop) return;
+      window.clearTimeout(timer);
+      const timeout = Number.isFinite(audio.duration) ? audio.duration * 1000 + 5000 : 30000;
+      timer = window.setTimeout(fail, timeout);
+      if (index === 0) options.onStart?.();
+    }, fail);
+  };
+
+  play(0);
+  return true;
+}
 
 /**
  * Kid-friendly voice for Android TTS or the browser. With `interrupt: false`
@@ -156,6 +220,9 @@ export function speakKidPrompt(text: string, options: KidPromptOptions = {}) {
     end();
     return;
   }
+  if (options.recordings && tryPlayTagalogPrompt(options.recordings, end, () => {
+    speakKidPrompt(text, { ...options, recordings: undefined, onStart: start, onEnd: end });
+  }, { onStart: start })) return;
   const rate = Math.min(options.rate ?? 0.9, 0.95);
   const interrupt = options.interrupt !== false;
   if (interrupt) {

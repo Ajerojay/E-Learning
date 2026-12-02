@@ -82,6 +82,7 @@ type DropPos = { top: string; left: string };
 const NUMBERS_GAME_INTRO: LevelIntroContent = {
   title: "Count the raindrops!",
   subtitle: "Tap the raindrops that match the number on the cloud, then press Submit.",
+  gameId: "count",
   speech:
     "Hi! Look at the number on the cloud. Tap that many raindrops, then press Submit. You can do it!",
   displayMs: 4000,
@@ -531,7 +532,7 @@ export default function NumbersQuestPage() {
     <div className="nq-page-bg nq-page-bg--no-card" style={{ backgroundImage: `url(${bgImg})` }}>
       {mapOpen && (
         <QuestLevelSelect
-          title="Number Quest"
+          gameId={NUMBERS_GAME_INTRO.gameId}
           unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {
@@ -724,6 +725,7 @@ export default function NumbersQuestPage() {
         <GameOverlay isOpen={proceedPromptLevel !== null}>
           <GamePopup
             title="🎉 Awesome!"
+            recording={soundEnabled ? "finishlevelnumbers" : undefined}
             timeLeft={timeLeft}
             wrong={wrongAttempts}
             subtitle={`Level ${levelIndex + 1} complete! Proceed to Level ${levelIndex + 2}?`}
@@ -794,6 +796,7 @@ export default function NumbersQuestPage() {
           <GameOverlay isOpen={isFinishedAllLevels}>
             <GamePopup
               title="🎉 Amazing!"
+              recording={soundEnabled ? "finishlevelnumbers" : undefined}
               timeLeft={timeLeft}
               wrong={wrongAttempts}
               subtitle="You finished all number levels!"

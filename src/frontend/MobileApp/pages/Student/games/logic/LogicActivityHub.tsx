@@ -4,7 +4,6 @@ import "./LogicPlayBg.css";
 const GAMES = [
   {
     id: "pattern",
-    title: "What Comes Next?",
     blurb: "Look at the pattern and drag the right picture into the box.",
     emoji: "🧩",
     tint: "#efe4ff",
@@ -12,7 +11,6 @@ const GAMES = [
   },
   {
     id: "size",
-    title: "Big vs. Small",
     blurb: "Sort giant things into the big box and tiny things into the small box.",
     emoji: "📦",
     tint: "#ffe9c8",
@@ -20,7 +18,6 @@ const GAMES = [
   },
   {
     id: "odd",
-    title: "Odd One Out",
     blurb: "Tap the picture that does not belong with the others.",
     emoji: "❓",
     tint: "#dceeff",

@@ -3,7 +3,6 @@ import ActivityHub from "../shared/ActivityHub";
 const GAMES = [
   {
     id: "sound",
-    title: "Listen and Match",
     blurb: "Tap the speaker, then pick the animal that makes the sound.",
     emoji: "🔊",
     tint: "#ffe4f0",
@@ -11,7 +10,6 @@ const GAMES = [
   },
   {
     id: "beginning",
-    title: "Beginning Sounds",
     blurb: "Hear the first sound of a word, then tap the matching letter.",
     emoji: "☀️",
     tint: "#fff3c8",
@@ -19,7 +17,6 @@ const GAMES = [
   },
   {
     id: "vowels",
-    title: "The Singing Vowels",
     blurb: "Tap the birds to hear A E I O U, then find the sound Bear asks for.",
     emoji: "🐦",
     tint: "#e8f4ff",

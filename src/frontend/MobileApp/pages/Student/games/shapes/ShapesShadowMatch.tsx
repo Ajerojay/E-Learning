@@ -30,6 +30,7 @@ type Toy = { id: string; kind: ShadowKind };
 const INTRO: LevelIntroContent = {
   title: "Match the Shadows!",
   subtitle: "Drag each colorful toy onto the dark shape that matches it.",
+  gameId: "shadow",
   speech: "Match the shadows! Drag each toy onto the shadow that looks the same.",
   compact: true,
 };
@@ -212,9 +213,7 @@ export default function ShapesShadowMatch() {
 
   return (
     <div className="ssm ssm--shadow">
-      <ShapesMiniChrome
-        mapTitle="Shadow Quest"
-        mapOpen={mapOpen}
+      <ShapesMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

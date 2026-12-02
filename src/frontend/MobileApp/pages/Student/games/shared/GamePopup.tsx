@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Map, Pause, Play } from "lucide-react";
-import { muteKidSpeech, speakKidPrompt, unmuteKidSpeech } from "../../../../nativeTts";
+import { cancelNativeSpeech, muteKidSpeech, speakKidPrompt, tryPlayTagalogPrompt, unmuteKidSpeech } from "../../../../nativeTts";
 import LevelCelebrate, { LEVEL_CELEBRATE_STAR_POP_MS } from "./LevelCelebrate";
 import { livePlayStars } from "./questLevelMap";
 import "./GamePopup.css";
@@ -18,6 +18,7 @@ interface GamePopupProps {
   isOpen: boolean;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
+  recording?: string;
   children?: React.ReactNode;
   buttons?: GamePopupButton[];
   /** Live stars from this play. Pass with timeLeft/wrong, or a ready star count. */
@@ -146,6 +147,7 @@ export function GameOverlay({
 export function GamePopup({
   title,
   subtitle,
+  recording,
   children,
   buttons,
   stars,
@@ -199,6 +201,7 @@ export function GamePopup({
     }
 
     let cancelled = false;
+    let playingRecording = false;
     const timers: number[] = [];
     const wait = (ms: number) =>
       new Promise<void>((resolve) => {
@@ -220,9 +223,9 @@ export function GamePopup({
         setAskHighlight(null);
         setIsInitialSpeaking(false);
       };
-      // Queue every line up front so each starts the moment the previous one ends.
-      speakKidPrompt(speakText, { ...voice, interrupt: true, onEnd: askYesNo ? undefined : finished });
-      if (askYesNo) {
+      const speakButtons = () => {
+        if (cancelled) return;
+        if (!askYesNo) return finished();
         speakKidPrompt(YES_HINT, {
           ...voice,
           interrupt: false,
@@ -234,16 +237,33 @@ export function GamePopup({
           onStart: () => { if (!cancelled) setAskHighlight("no"); },
           onEnd: finished,
         });
+      };
+      const speakEnglish = () => {
+        if (cancelled) return;
+        speakKidPrompt(speakText, { ...voice, interrupt: true, onEnd: askYesNo ? undefined : finished });
+        if (askYesNo) speakButtons();
+      };
+      if (recording && tryPlayTagalogPrompt([recording], () => {
+        playingRecording = false;
+        speakButtons();
+      }, () => {
+        playingRecording = false;
+        speakEnglish();
+      })) {
+        playingRecording = true;
+        return;
       }
+      speakEnglish();
     };
 
     void run();
     return () => {
       cancelled = true;
+      if (playingRecording) cancelNativeSpeech();
       timers.forEach((id) => window.clearTimeout(id));
       setAskHighlight(null);
     };
-  }, [speakText, celebrate, askYesNo]);
+  }, [speakText, celebrate, askYesNo, recording]);
 
   const handleHover = (label: string) => {
     if (!initialSpeechStarted || isInitialSpeaking) return;

@@ -3,7 +3,6 @@ import ActivityHub from "../shared/ActivityHub";
 const GAMES = [
   {
     id: "sort",
-    title: "Color Baskets",
     blurb: "Sort each picture into the matching color basket.",
     emoji: "🧺",
     tint: "#dff6c9",
@@ -11,7 +10,6 @@ const GAMES = [
   },
   {
     id: "balloons",
-    title: "Balloon Pop",
     blurb: "Pop only the color Bear asks for.",
     emoji: "🎈",
     tint: "#d8f3e4",
@@ -19,7 +17,6 @@ const GAMES = [
   },
   {
     id: "paint",
-    title: "Fill the Canvas",
     blurb: "Pick a paint color and fill the drawing.",
     emoji: "🎨",
     tint: "#fff4d6",

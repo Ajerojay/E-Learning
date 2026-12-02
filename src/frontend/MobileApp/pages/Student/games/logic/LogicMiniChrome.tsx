@@ -11,7 +11,6 @@ import { LiveStarHud } from "../shared/LevelStars";
 import GameExitGesture from "../shared/GameExitGesture";
 
 export function LogicMiniChrome({
-  mapTitle,
   mapOpen,
   setMapOpen,
   unlockedCount,
@@ -32,7 +31,6 @@ export function LogicMiniChrome({
   tried = false,
   wrong = 0,
 }: {
-  mapTitle: string;
   mapOpen: boolean;
   setMapOpen: (open: boolean) => void;
   unlockedCount: number;
@@ -60,8 +58,7 @@ export function LogicMiniChrome({
       <IdleAnswerHint active={!mapOpen && !introActive && countdown === null && timeLeft > 0} questionKey={`${levelIndex}-${title}`} />
       {mapOpen && (
         <QuestLevelSelect
-          title={mapTitle}
-          unlockedCount={unlockedCount}
+          gameId={intro.gameId}          unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {
             onSelectLevel(index);

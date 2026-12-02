@@ -47,6 +47,7 @@ const PAINT: Record<PaintColor, string> = {
 const INTRO: LevelIntroContent = {
   title: "Fill the canvas!",
   subtitle: "Tap a paint bucket, then tap the drawing to fill it.",
+  gameId: "paint",
   speech: "Hi friend! Pick a paint color first. Then tap the picture to fill it.",
   compact: true,
 };
@@ -655,7 +656,7 @@ export default function ColorsPaintCanvas({ mobileApp = false }: { mobileApp?: b
     }
     pageAdvancingRef.current = true;
     setMessage("Great job! Next picture!");
-    if (soundEnabled) speakKidPrompt("Great job! Let's paint the next pictures.", { interrupt: true });
+    if (soundEnabled) speakKidPrompt("Great job! Let's paint the next pictures.", { interrupt: true, recordings: ["nextimagefillcanvas"] });
     window.setTimeout(() => {
       const nextPage = pageIndex + 1;
       fillsRef.current = {};
@@ -683,7 +684,7 @@ export default function ColorsPaintCanvas({ mobileApp = false }: { mobileApp?: b
     if (!canvas) return;
     if (!brush) {
       setMessage("Pick a paint color first!");
-      if (soundEnabled) speakKidPrompt("Pick a paint color first.", { interrupt: true });
+      if (soundEnabled) speakKidPrompt("Pick a paint color first.", { interrupt: true, recordings: ["selectcolor"] });
       return;
     }
     const rect = canvas.getBoundingClientRect();
@@ -694,7 +695,7 @@ export default function ColorsPaintCanvas({ mobileApp = false }: { mobileApp?: b
     if (brush !== zone.color) {
       setWrong((count) => count + 1);
       setMessage(`Oops! Try a different color for the ${zone.id}.`);
-      if (soundEnabled) speakKidPrompt("Try a different color.", { interrupt: true });
+      if (soundEnabled) speakKidPrompt("Try a different color.", { interrupt: true, recordings: ["wrongcolorfill"] });
       return;
     }
     const ctx = canvas.getContext("2d");
@@ -712,13 +713,13 @@ export default function ColorsPaintCanvas({ mobileApp = false }: { mobileApp?: b
     if (!clock.playing || doneRef.current || pageAdvancingRef.current) return;
     if (!brush) {
       setMessage("Pick a paint color first!");
-      if (soundEnabled) speakKidPrompt("Pick a paint color first.", { interrupt: true });
+      if (soundEnabled) speakKidPrompt("Pick a paint color first.", { interrupt: true, recordings: ["selectcolor"] });
       return;
     }
     if (brush !== part.color) {
       setWrong((count) => count + 1);
       setMessage(`Oops! Try a different color for the ${part.id}.`);
-      if (soundEnabled) speakKidPrompt("Try a different color.", { interrupt: true });
+      if (soundEnabled) speakKidPrompt("Try a different color.", { interrupt: true, recordings: ["wrongcolorfill"] });
       return;
     }
     const nextFills = { ...fillsRef.current, [part.id]: PAINT[brush] };
@@ -738,9 +739,7 @@ export default function ColorsPaintCanvas({ mobileApp = false }: { mobileApp?: b
 
   return (
     <div className="colors-page cmini cmini--canvas">
-      <ColorsMiniChrome
-        mapTitle="Paint Quest"
-        mapOpen={mapOpen}
+      <ColorsMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}
@@ -827,7 +826,7 @@ export default function ColorsPaintCanvas({ mobileApp = false }: { mobileApp?: b
                   if (!clock.playing) return;
                   setBrush(color);
                   setMessage(`You picked ${color}! Tap the picture.`);
-                  if (soundEnabled) speakKidPrompt(color, { interrupt: true });
+                  if (soundEnabled) speakKidPrompt(color, { interrupt: true, recordings: color === "blue" || color === "green" ? [color] : undefined });
                 }}
                 aria-label={`${color} paint`}
               />
@@ -872,6 +871,7 @@ export default function ColorsPaintCanvas({ mobileApp = false }: { mobileApp?: b
       <GameOverlay isOpen={completeOpen}>
         <GamePopup
           title="Awesome!"
+          recording={soundEnabled ? (levelIndex >= 2 ? "finishalllevels" : "continuecolors") : undefined}
           timeLeft={clock.timeLeft}
           wrong={wrong}
           subtitle={levelIndex >= 2 ? "You finished Fill the Canvas!" : `${level.name} complete! Proceed to the next level?`}

@@ -26,6 +26,7 @@ type Balloon = {
 const INTRO: LevelIntroContent = {
   title: "Pop the balloons!",
   subtitle: "Tap only the color Bear asks for. Leave the other balloons alone.",
+  gameId: "balloons",
   speech: "Hi friend! Pop all the balloons that match the color I say. Do not tap the other colors. You can do it!",
   compact: true,
 };
@@ -173,7 +174,7 @@ export default function ColorsBalloonPop({ mobileApp = false }: { mobileApp?: bo
 
   useEffect(() => {
     if (!clock.playing || !soundEnabled) return;
-    speakKidPrompt(`Pop all the ${targetColor} balloons.`, { interrupt: false });
+    speakKidPrompt(`Pop all the ${targetColor} balloons.`, { interrupt: false, recordings: targetColor === "blue" || targetColor === "green" ? [targetColor] : undefined });
   }, [clock.playing, soundEnabled, targetColor]);
 
   useEffect(() => {
@@ -211,7 +212,7 @@ export default function ColorsBalloonPop({ mobileApp = false }: { mobileApp?: bo
     }, 280);
     if (balloon.color !== targetColor) {
       setWrong((count) => count + 1);
-      if (soundEnabled) speakKidPrompt("Oops, not that color.", { interrupt: true });
+      if (soundEnabled) speakKidPrompt("Oops, not that color.", { interrupt: true, recordings: ["wrong"] });
       return;
     }
     setPopped((count) => {
@@ -223,9 +224,7 @@ export default function ColorsBalloonPop({ mobileApp = false }: { mobileApp?: bo
 
   return (
     <div className="colors-page cmini cmini--sky">
-      <ColorsMiniChrome
-        mapTitle="Balloon Pop Quest"
-        mapOpen={mapOpen}
+      <ColorsMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}
@@ -319,6 +318,7 @@ export default function ColorsBalloonPop({ mobileApp = false }: { mobileApp?: bo
       <GameOverlay isOpen={completeOpen}>
         <GamePopup
           title="Awesome!"
+          recording={soundEnabled ? (levelIndex >= 2 ? "finishalllevels" : "continuecolors") : undefined}
           timeLeft={clock.timeLeft}
           wrong={wrong}
           subtitle={levelIndex >= 2 ? "You finished Balloon Pop!" : `${level.name} complete! Proceed to the next level?`}

@@ -9,7 +9,6 @@ import { LevelIntroOverlay, COUNTDOWN_READY_SUBTITLE, type LevelIntroContent } f
 import GameExitGesture from "../shared/GameExitGesture";
 
 export function LettersMiniChrome({
-  mapTitle,
   mapOpen,
   setMapOpen,
   unlockedCount,
@@ -30,7 +29,6 @@ export function LettersMiniChrome({
   tried = false,
   wrong = 0,
 }: {
-  mapTitle: string;
   mapOpen: boolean;
   setMapOpen: (open: boolean) => void;
   unlockedCount: number;
@@ -57,8 +55,7 @@ export function LettersMiniChrome({
     <>
       {mapOpen && (
         <QuestLevelSelect
-          title={mapTitle}
-          unlockedCount={unlockedCount}
+          gameId={intro.gameId}          unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {
             onSelectLevel(index);

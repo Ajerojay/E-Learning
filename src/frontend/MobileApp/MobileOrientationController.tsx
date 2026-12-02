@@ -67,11 +67,11 @@ function isGameHubPath(pathname: string) {
 }
 
 function isLandscapeGamePath(pathname: string) {
-  if (isGameHubPath(pathname)) return false;
+  if (isGameHubPath(pathname)) return true;
   return GAME_PATHS.has(pathname) || isColorsQuestPath(pathname) || isShapesQuestPath(pathname) || isLettersQuestPath(pathname) || isNumbersQuestPath(pathname) || isPhonicsQuestPath(pathname) || isLogicQuestPath(pathname);
 }
 
-/** Android app only: game menus rotate with the device, and gameplay uses landscape. */
+/** Android app only: game menus and gameplay use landscape. */
 export default function MobileOrientationController() {
   const { pathname } = useLocation();
 
@@ -105,9 +105,7 @@ export default function MobileOrientationController() {
     if (!isMobileApp()) return;
 
     const applyOrientation = () => {
-      if (isGameHubPath(pathname)) {
-        window.AndroidOrientation?.allowGameRotation();
-      } else if (isLandscapeGamePath(pathname) || pathname.startsWith("/lesson/")) {
+      if (isLandscapeGamePath(pathname) || pathname.startsWith("/lesson/")) {
         window.AndroidOrientation?.lockLandscape?.();
       } else {
         window.AndroidOrientation?.lockPortrait();

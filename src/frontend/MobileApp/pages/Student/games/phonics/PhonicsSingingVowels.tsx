@@ -95,6 +95,7 @@ const LEVELS = [
 const INTRO: LevelIntroContent = {
   title: "The Singing Vowels!",
   subtitle: "First listen to A E I O U. Then find the bird that sings the sound Bear asks for.",
+  gameId: "vowels",
   speech: "First we sing all the vowels together. Then find the bird that makes the sound I ask for!",
   compact: true,
 };
@@ -490,9 +491,7 @@ export default function PhonicsSingingVowels() {
 
   return (
     <div className="ssm pmini pvowel">
-      <PhonicsMiniChrome
-        mapTitle="Vowel Quest"
-        mapOpen={mapOpen}
+      <PhonicsMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

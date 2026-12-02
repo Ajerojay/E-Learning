@@ -74,6 +74,7 @@ const LEVELS = [
 const INTRO: LevelIntroContent = {
   title: "Beginning Sounds!",
   subtitle: "Look at the picture, hear the first sound, then tap the matching letter.",
+  gameId: "beginning",
   speech: "Look at the picture. Listen to the first sound, then tap the letter that makes that sound. You can do it!",
   compact: true,
 };
@@ -320,9 +321,7 @@ export default function PhonicsBeginningSounds() {
 
   return (
     <div className={`ssm pmini pbegin${isMobileApp() ? " pmini--app" : ""}`}>
-      <PhonicsMiniChrome
-        mapTitle="Letter Sounds Quest"
-        mapOpen={mapOpen}
+      <PhonicsMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

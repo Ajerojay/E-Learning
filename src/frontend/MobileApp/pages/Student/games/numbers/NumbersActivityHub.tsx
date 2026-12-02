@@ -3,7 +3,6 @@ import ActivityHub from "../shared/ActivityHub";
 const GAMES = [
   {
     id: "count",
-    title: "Count the Raindrops",
     blurb: "Tap the raindrops that match the number on the cloud.",
     emoji: "💧",
     tint: "#d7f0ff",
@@ -11,7 +10,6 @@ const GAMES = [
   },
   {
     id: "feed",
-    title: "Feeding Time",
     blurb: "Drag snacks onto Bear's plate and count out loud.",
     emoji: "🍯",
     tint: "#ffe8c8",
@@ -19,7 +17,6 @@ const GAMES = [
   },
   {
     id: "dots",
-    title: "Connect the Dots",
     blurb: "Draw a line from 1 to 5 to find the hidden animal.",
     emoji: "✏️",
     tint: "#fff4c4",

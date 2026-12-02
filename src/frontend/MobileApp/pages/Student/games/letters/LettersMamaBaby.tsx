@@ -110,6 +110,7 @@ function dealPagesByLevel(
 const INTRO: LevelIntroContent = {
   title: "Match the Mama and Baby!",
   subtitle: "Drag each baby lowercase letter back to its mama.",
+  gameId: "mama",
   speech: "Match the mama and baby! Drag the baby to its mama.",
   compact: true,
 };
@@ -310,7 +311,7 @@ export default function LettersMamaBaby() {
       const next = { ...reunited, [letter]: true };
       setReunited(next);
       setMessage("Great match!");
-      if (soundEnabled) speakKidPrompt("Great match!", { interrupt: true });
+      if (soundEnabled) speakKidPrompt("Great match!", { interrupt: true, recordings: ["nice"] });
       if (Object.keys(next).length >= pageSize) {
         if (pageIndex < pageCount - 1) window.setTimeout(goNextPage, 280);
         else window.setTimeout(finish, 280);
@@ -319,14 +320,12 @@ export default function LettersMamaBaby() {
     }
     setWrong((count) => count + 1);
     setMessage("Try another mama!");
-    if (soundEnabled) speakKidPrompt("Try another mama!", { interrupt: true });
+    if (soundEnabled) speakKidPrompt("Try another mama!", { interrupt: true, recordings: ["try-again"] });
   };
 
   return (
     <div className="ssm lmm">
-      <LettersMiniChrome
-        mapTitle="Mama Quest"
-        mapOpen={mapOpen}
+      <LettersMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

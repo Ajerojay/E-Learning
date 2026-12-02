@@ -10,7 +10,6 @@ import { LevelIntroOverlay, COUNTDOWN_READY_SUBTITLE, type LevelIntroContent } f
 import GameExitGesture from "../shared/GameExitGesture";
 
 export function ShapesMiniChrome({
-  mapTitle,
   mapOpen,
   setMapOpen,
   unlockedCount,
@@ -34,7 +33,6 @@ export function ShapesMiniChrome({
   hideFooter = false,
   tried,
 }: {
-  mapTitle: string;
   mapOpen: boolean;
   setMapOpen: (open: boolean) => void;
   unlockedCount: number;
@@ -66,8 +64,7 @@ export function ShapesMiniChrome({
       <IdleAnswerHint active={!mapOpen && !introActive && countdown === null && timeLeft > 0} questionKey={`${levelIndex}-${title}`} />
       {mapOpen && (
         <QuestLevelSelect
-          title={mapTitle}
-          unlockedCount={unlockedCount}
+          gameId={intro.gameId}          unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {
             onSelectLevel(index);

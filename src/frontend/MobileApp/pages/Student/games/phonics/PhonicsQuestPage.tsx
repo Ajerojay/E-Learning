@@ -107,6 +107,7 @@ const NEW_ANIMAL_SOUND_DURATION_MS = 1224;
 const PHONICS_GAME_INTRO = {
   title: "Listen!",
   subtitle: "Tap the sound and choose the matching animal!",
+  gameId: "sound" as const,
   speech: "Tap the sound and choose the matching animal!",
   displayMs: 4000,
 };
@@ -522,7 +523,7 @@ export default function Level1Sound({ mobileApp = false }: PhonicsQuestPageProps
     <div className={`game-container phonics-bg-image phonics-page${mobileApp ? " phonics-page--mobile-app" : ""}`}>
       {mapOpen && (
         <QuestLevelSelect
-          title="Sound Quest"
+          gameId={PHONICS_GAME_INTRO.gameId}
           unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {

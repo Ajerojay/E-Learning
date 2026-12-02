@@ -24,17 +24,17 @@ import "./NumbersMiniGames.css";
 type FoodKind = "apple" | "berry" | "honey" | "fish";
 type BasketItem = { id: string; kind: FoodKind };
 
-const FOOD_COPY: Record<FoodKind, { singular: string; plural: string; label: string }> = {
-  apple: { singular: "apple", plural: "apples", label: "Apple" },
-  berry: { singular: "berry", plural: "berries", label: "Berry" },
-  honey: { singular: "honey pot", plural: "honey pots", label: "Honey" },
-  fish: { singular: "fish", plural: "fish", label: "Fish" },
+const FOOD_COPY: Record<FoodKind, { singular: string; plural: string; label: string; plateRecording: string }> = {
+  apple: { singular: "apple", plural: "apples", label: "Apple", plateRecording: "appleplate" },
+  berry: { singular: "berry", plural: "berries", label: "Berry", plateRecording: "berryplate" },
+  honey: { singular: "honey pot", plural: "honey pots", label: "Honey", plateRecording: "honeyplate" },
+  fish: { singular: "fish", plural: "fish", label: "Fish", plateRecording: "fishplate" },
 };
 
-const LEVELS: Array<{ name: string; target: number; extras: number; time: number; foods: FoodKind[] }> = [
-  { name: "Level 1", target: 3, extras: 2, time: 75, foods: ["apple"] },
-  { name: "Level 2", target: 4, extras: 3, time: 90, foods: ["berry"] },
-  { name: "Level 3", target: 6, extras: 3, time: 105, foods: ["honey", "fish"] },
+const LEVELS: Array<{ name: string; target: number; extras: number; time: number; foods: FoodKind[]; requestRecording: string }> = [
+  { name: "Level 1", target: 3, extras: 2, time: 75, foods: ["apple"], requestRecording: "3apples" },
+  { name: "Level 2", target: 4, extras: 3, time: 90, foods: ["berry"], requestRecording: "4berries" },
+  { name: "Level 3", target: 6, extras: 3, time: 105, foods: ["honey", "fish"], requestRecording: "6snacks" },
 ];
 
 function foodPhrase(foods: FoodKind[]) {
@@ -176,6 +176,7 @@ export default function NumbersFeedingTime() {
     () => ({
       title: "Feeding Time!",
       subtitle: `Drag ${phrase.plural} from the basket onto Bear's plate, one by one.`,
+      gameId: "feed",
       speech: `Give the bear the ${phrase.plural} he asks for. Drag them to the plate one by one and count with me!`,
       compact: true,
     }),
@@ -224,8 +225,8 @@ export default function NumbersFeedingTime() {
 
   useEffect(() => {
     if (!clock.playing || !soundEnabled) return;
-    speakKidPrompt(`Give the bear ${targetWord} ${phrase.plural}.`, { interrupt: false });
-  }, [clock.playing, soundEnabled, targetWord, phrase.plural]);
+    speakKidPrompt(`Give the bear ${targetWord} ${phrase.plural}.`, { interrupt: false, recordings: [level.requestRecording] });
+  }, [clock.playing, soundEnabled, targetWord, phrase.plural, level.requestRecording]);
 
   const finish = useCallback(() => {
     if (doneRef.current) return;
@@ -245,7 +246,8 @@ export default function NumbersFeedingTime() {
     if (!item) return;
     if (String(event.over?.id) !== "plate") {
       setWrong((count) => count + 1);
-      if (soundEnabled) speakKidPrompt(`Put the ${FOOD_COPY[item.kind].singular} on the plate!`, { interrupt: true });
+      const food = FOOD_COPY[item.kind];
+      if (soundEnabled) speakKidPrompt(`Put the ${food.singular} on the plate!`, { interrupt: true, recordings: [food.plateRecording] });
       return;
     }
     if (plated.length >= level.target) return;
@@ -263,9 +265,7 @@ export default function NumbersFeedingTime() {
 
   return (
     <div className="ssm nfeed">
-      <NumbersMiniChrome
-        mapTitle="Feeding Quest"
-        mapOpen={mapOpen}
+      <NumbersMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}
@@ -341,6 +341,7 @@ export default function NumbersFeedingTime() {
       <GameOverlay isOpen={completeOpen}>
         <GamePopup
           title="Yum!"
+          recording={soundEnabled ? "bearfull" : undefined}
           timeLeft={clock.timeLeft}
           wrong={wrong}
           subtitle={levelIndex >= 2 ? "You finished Feeding Time!" : `${level.name} complete! Proceed to the next level?`}

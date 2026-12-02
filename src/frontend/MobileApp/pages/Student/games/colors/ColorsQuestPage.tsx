@@ -23,7 +23,7 @@ import {
   COUNTDOWN_READY_SUBTITLE,
   type LevelIntroContent,
 } from "../shared/levelIntro";
-import { speakNative } from "../../../../nativeTts";
+import { speakNative, tryPlayTagalogPrompt } from "../../../../nativeTts";
 import QuestLevelSelect from "../shared/QuestLevelSelect";
 import ChildMusicToggle from "../../ChildMusicToggle";
 import { useQuestLevelGate, useStarTimeUp, useWrongAttemptGameOver } from "../shared/questLevelMap";
@@ -32,6 +32,7 @@ import { KidGameTitle } from "../shared/KidGameTitle";
 const COLORS_LEVEL_INTRO: LevelIntroContent = {
   title: "Sort the colors!",
   subtitle: "Drag each picture into the basket that matches its color.",
+  gameId: "sort",
   speech:
     "Hi friend! Drag each picture into the color basket it belongs in. You can do it!",
 };
@@ -380,9 +381,10 @@ export default function ColorsQuestPage({ mobileApp = false }: ColorsQuestPagePr
     return preferred ?? voices[0] ?? null;
   };
 
-  const sayKid = (text: string, options?: { interrupt?: boolean; skipDedupe?: boolean }) => {
+  const sayKid = (text: string, options?: { interrupt?: boolean; skipDedupe?: boolean; recording?: string }) => {
     try {
       if (!soundEnabled) return;
+      if (options?.recording && tryPlayTagalogPrompt([options.recording], () => {}, () => sayKid(text, { ...options, recording: undefined }))) return;
       if (speakNative(text, { interrupt: options?.interrupt !== false, rate: 0.9, pitch: 1.2 })) return;
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
@@ -594,7 +596,7 @@ export default function ColorsQuestPage({ mobileApp = false }: ColorsQuestPagePr
           remainingInLevel <= 2
             ? `${praise} You're almost done!`
             : praise,
-          { interrupt: true }
+          { interrupt: true, recording: remainingInLevel <= 2 ? "almostdonecolorbaskets" : undefined }
         );
       }
       void saveProgress(score, finishedAll, wrongAttempts);
@@ -616,7 +618,7 @@ export default function ColorsQuestPage({ mobileApp = false }: ColorsQuestPagePr
       const nextAttempts = wrongAttempts + 1;
       setWrongAttempts(nextAttempts);
       setMessage(`Oops! Try again. ${draggedItem.name} does not belong there.`);
-      sayKid("Wrong.", { interrupt: true });
+      sayKid("Wrong.", { interrupt: true, recording: "wrong" });
 
       const overallCorrect = completedItemsBase + totalCorrect;
       const currentScore = Math.round((overallCorrect / totalAllItems) * 100);
@@ -685,7 +687,7 @@ export default function ColorsQuestPage({ mobileApp = false }: ColorsQuestPagePr
     <div className="colors-page" data-level={levelIndex + 1} ref={pageRef}>
       {mapOpen && (
         <QuestLevelSelect
-          title="Color Quest"
+          gameId={COLORS_LEVEL_INTRO.gameId}
           unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {
@@ -901,6 +903,7 @@ export default function ColorsQuestPage({ mobileApp = false }: ColorsQuestPagePr
         <GameOverlay isOpen={levelCompleteOpen}>
           <GamePopup
             title="🎉 Awesome!"
+            recording={soundEnabled ? "continuecolors" : undefined}
             timeLeft={timeLeft}
             wrong={wrongAttempts}
             subtitle={`${LEVELS[levelIndex]?.name ?? "Level"} complete! Proceed to the next level?`}
@@ -964,6 +967,7 @@ export default function ColorsQuestPage({ mobileApp = false }: ColorsQuestPagePr
           <GameOverlay isOpen={finalCompleteOpen}>
             <GamePopup
               title="🎉 Amazing!"
+              recording={soundEnabled ? "finishalllevels" : undefined}
               timeLeft={timeLeft}
               wrong={wrongAttempts}
               subtitle="You finished all color levels!"

@@ -81,7 +81,10 @@ export default function PickAvatar() {
     if (!ready) return;
     holdChildMusic();
     const timer = window.setTimeout(() => {
-      speakKidPrompt(`Hi, ${helloName}! Tap the picture you like.`, { interrupt: true });
+      speakKidPrompt(`Hi, ${helloName}! Tap the picture you like.`, {
+        interrupt: true,
+        recordings: ["hi", "select_avatar"],
+      });
     }, 400);
     return () => {
       window.clearTimeout(timer);

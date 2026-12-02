@@ -15,7 +15,8 @@ function run(bin, args) {
     stdio: "inherit",
     shell: isWin,
   });
-  if (result.status) process.exit(result.status);
+  if (result.error) throw result.error;
+  if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
 run(npmCmd, ["run", "build"]);

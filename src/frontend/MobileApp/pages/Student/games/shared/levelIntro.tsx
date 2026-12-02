@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GameOverlay } from "./GamePopup";
-import { cancelNativeSpeech, estimateSpeechMs, speakKidPrompt } from "../../../../nativeTts";
+import { cancelNativeSpeech, estimateSpeechMs, speakKidPrompt, tryPlayTagalogPrompt } from "../../../../nativeTts";
+import { getChildLanguage } from "../../../../../../backend/childLanguage";
+import { getTagalogGameCopy, type ActivityGameId } from "./tagalogGameCopy";
 
 /** Minimum time the instruction overlay stays up (ms), including when sound is muted. */
 export const LEVEL_INTRO_MIN_DISPLAY_MS = 2200;
@@ -10,6 +12,7 @@ export type LevelIntroContent = {
   title: string;
   subtitle: string;
   speech: string;
+  gameId: ActivityGameId;
   /** Optional exact overlay duration for games that require fixed timing. */
   displayMs?: number;
   /** Shorter pause before 3-2-1. Use on the extra Colors mini-games. */
@@ -56,7 +59,8 @@ export function speakKidLevelIntro(
   soundEnabled: boolean,
   onDone: () => void,
   fixedDisplayMs?: number,
-  compact = false
+  compact = false,
+  recording?: string,
 ): () => void {
   let cancelled = false;
   let finishedCleanly = false;
@@ -96,23 +100,29 @@ export function speakKidLevelIntro(
     }, minDisplayMs);
   }
 
-  safetyTimer = window.setTimeout(() => {
+  const finishSpeech = () => {
+    if (cancelled) return;
+    if (safetyTimer !== null) window.clearTimeout(safetyTimer);
+    safetyTimer = null;
     speechDone = true;
-    minDisplayDone = true;
     tryComplete();
-  }, safetyMs);
+  };
 
-  if (soundEnabled) {
+  const speakEnglish = () => {
+    if (cancelled) return;
+    safetyTimer = window.setTimeout(finishSpeech, safetyMs);
     speakKidPrompt(text, {
       interrupt: true,
       rate: INTRO_SPEECH_RATE,
       pitch: 1.3,
-      onEnd: () => {
-        if (cancelled) return;
-        speechDone = true;
-        tryComplete();
-      },
+      onEnd: finishSpeech,
     });
+  };
+
+  if (soundEnabled) {
+    if (!recording || !tryPlayTagalogPrompt([recording], finishSpeech, speakEnglish)) {
+      speakEnglish();
+    }
   }
 
   return cleanup;
@@ -178,7 +188,8 @@ export function useLevelIntro({
       soundEnabled,
       beginCountdown,
       content.displayMs,
-      content.compact
+      content.compact,
+      getTagalogGameCopy(content.gameId).recording,
     );
 
     return () => {
@@ -193,6 +204,7 @@ export function useLevelIntro({
     content.speech,
     content.displayMs,
     content.compact,
+    content.gameId,
     beginCountdown,
   ]);
 
@@ -234,11 +246,13 @@ export function LevelIntroOverlay({
   content: LevelIntroContent;
 }) {
   if (!isOpen) return null;
+  const tagalog = getChildLanguage(localStorage.getItem("activeChildId")) === "tl";
+  const localized = getTagalogGameCopy(content.gameId);
   return (
     <GameOverlay isOpen={isOpen}>
-      <div className="game-popup">
-        <div className="game-popup-title">{content.title}</div>
-        <div className="game-popup-subtitle">{content.subtitle}</div>
+      <div className="game-popup" lang={tagalog ? "tl" : "en"}>
+        <div className="game-popup-title">{tagalog ? localized.title : content.title}</div>
+        <div className="game-popup-subtitle">{tagalog ? localized.instruction ?? localized.blurb : content.subtitle}</div>
       </div>
     </GameOverlay>
   );

@@ -82,6 +82,7 @@ const PRAISE = [
 const INTRO: LevelIntroContent = {
   title: "Sort by Size!",
   subtitle: "Put big things in the big box and tiny things in the small box.",
+  gameId: "size",
   speech: "Sort by size! Drag the giant things into the big box, and the tiny things into the small box.",
   compact: true,
 };
@@ -318,9 +319,7 @@ export default function LogicBigSmall({ mobileApp = false }: { mobileApp?: boole
 
   return (
     <div className="ssm pmini lmini lmini--size">
-      <LogicMiniChrome
-        mapTitle="Size Quest"
-        mapOpen={mapOpen}
+      <LogicMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

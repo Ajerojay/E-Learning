@@ -34,6 +34,7 @@ import { shuffleDifferentFromLast } from "../shared/questionSequence";
 const LOGIC_GAME_INTRO: LevelIntroContent = {
   title: "What comes next?",
   subtitle: "Look at the pattern and drag the right picture into the box.",
+  gameId: "pattern",
   speech: "What comes next? Look at the pattern and drag the right picture into the box.",
 };
 
@@ -560,7 +561,7 @@ export default function Level2Pattern() {
     <div className="pattern logic-bg-image">
       {mapOpen && (
         <QuestLevelSelect
-          title="Logic Quest"
+          gameId={LOGIC_GAME_INTRO.gameId}
           unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {

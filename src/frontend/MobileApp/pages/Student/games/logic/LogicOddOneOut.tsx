@@ -138,6 +138,7 @@ const LEVELS = [
 const INTRO: LevelIntroContent = {
   title: "Which one doesn't belong?",
   subtitle: "Some pictures go together. Tap the one that is different.",
+  gameId: "odd",
   speech: "Which one doesn't belong? Look at the pictures and tap the one that is different.",
   compact: true,
 };
@@ -301,9 +302,7 @@ export default function LogicOddOneOut() {
 
   return (
     <div className="ssm pmini lmini lmini--odd">
-      <LogicMiniChrome
-        mapTitle="Odd One Out Quest"
-        mapOpen={mapOpen}
+      <LogicMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

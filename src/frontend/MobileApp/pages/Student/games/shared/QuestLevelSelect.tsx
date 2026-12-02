@@ -6,14 +6,16 @@ import bear from "../../images/bear-2.png";
 import ChildMusicToggle from "../../ChildMusicToggle";
 import ChildVoiceToggle from "../../ChildVoiceToggle";
 import LevelStarRow from "./LevelStars";
-import { cancelNativeSpeech, speakKidPrompt } from "../../../../nativeTts";
+import { cancelNativeSpeech, speakKidPrompt, tryPlayTagalogPrompt } from "../../../../nativeTts";
 import { holdChildMusic, releaseChildMusic } from "../../../../../../backend/childMusic";
 import { useChildVoiceEnabled } from "../../../../../../backend/childVoice";
 import { KidGameTitle } from "./KidGameTitle";
 import "./QuestLevelSelect.css";
+import { getChildLanguage } from "../../../../../../backend/childLanguage";
+import { getTagalogGameCopy, type ActivityGameId } from "./tagalogGameCopy";
 
 type QuestLevelSelectProps = {
-  title: string;
+  gameId: ActivityGameId;
   unlockedCount: number;
   onSelectLevel: (levelIndex: number) => void;
   onBack: () => void;
@@ -48,13 +50,15 @@ function speechMs(text: string) {
 }
 
 export default function QuestLevelSelect({
-  title,
+  gameId,
   unlockedCount,
   onSelectLevel,
   onBack,
   levelCount = 3,
   levelStars = [],
 }: QuestLevelSelectProps) {
+  const tagalog = getChildLanguage(localStorage.getItem("activeChildId")) === "tl";
+  const { englishTitle, title, levelTitleRecording } = getTagalogGameCopy(gameId);
   const stageRef = useRef<HTMLDivElement>(null);
   const shakeTimersRef = useRef<Record<number, number>>({});
   const [pathD, setPathD] = useState("");
@@ -125,24 +129,27 @@ export default function QuestLevelSelect({
         timers.push(window.setTimeout(resolve, ms));
       });
 
-    const say = async (text: string) => {
-      if (cancelled) return;
-      speakKidPrompt(text, { interrupt: true, rate: 0.95, pitch: 1.28 });
-      await wait(speechMs(text));
-    };
+    const say = (text: string, recording?: string) => new Promise<void>((resolve) => {
+      if (cancelled) return resolve();
+      const speakEnglish = () => {
+        speakKidPrompt(text, { interrupt: true, rate: 0.95, pitch: 1.28 });
+        void wait(speechMs(text)).then(resolve);
+      };
+      if (!recording || !tryPlayTagalogPrompt([recording], resolve, speakEnglish)) speakEnglish();
+    });
 
     const run = async () => {
       await wait(400);
       if (cancelled) return;
-      await say(`This is ${title}`);
+      await say(`This is ${englishTitle}`, levelTitleRecording);
       for (let index = 0; index < levelCount; index += 1) {
         if (cancelled) return;
         setSpotlightIndex(index);
-        await say(`Level ${index + 1}`);
+        await say(`Level ${index + 1}`, `level${index + 1}`);
       }
       if (cancelled) return;
       setSpotlightIndex(null);
-      await say("Pick a cloud to play");
+      await say("Pick a cloud to play", "selectcloud");
     };
 
     void run().finally(() => {
@@ -163,14 +170,14 @@ export default function QuestLevelSelect({
         releaseChildMusic();
       }
     };
-  }, [title, levelCount, voiceEnabled]);
+  }, [englishTitle, levelTitleRecording, levelCount, voiceEnabled]);
 
   return createPortal(
-    <div className="qlm" style={{ backgroundImage: `url(${mapBg})` }}>
+    <div className="qlm" lang={tagalog ? "tl" : "en"} style={{ backgroundImage: `url(${mapBg})` }}>
       <header className="qlm-head">
         <button type="button" className="qlm-back" onClick={onBack}>
           <ArrowLeft size={18} strokeWidth={2.75} aria-hidden="true" />
-          Back
+          {tagalog ? "Bumalik" : "Back"}
         </button>
         <div className="qlm-heading">
           <div className="qlm-banner">
@@ -178,9 +185,9 @@ export default function QuestLevelSelect({
             <div className="qlm-banner-inner">
               <p className="qlm-kicker">
                 <span aria-hidden="true">🗺️</span>
-                Level Map
+                {tagalog ? "Mapa ng mga Antas" : "Level Map"}
               </p>
-              <KidGameTitle className="qlm-title">{title}</KidGameTitle>
+              <KidGameTitle className="qlm-title">{tagalog ? title : englishTitle}</KidGameTitle>
             </div>
             <span className="qlm-sparkle" aria-hidden="true">✦</span>
           </div>
@@ -190,7 +197,7 @@ export default function QuestLevelSelect({
           <ChildMusicToggle />
         </div>
       </header>
-      <p className="qlm-hint">Pick a cloud. Finish a level to open the next one.</p>
+      <p className="qlm-hint">{tagalog ? "Pumili ng ulap. Tapusin ang isang antas para mabuksan ang susunod." : "Pick a cloud. Finish a level to open the next one."}</p>
 
       <div className="qlm-stage" ref={stageRef}>
         <svg className="qlm-trail" aria-hidden="true">
@@ -199,6 +206,7 @@ export default function QuestLevelSelect({
         <img className="qlm-bear" src={bear} alt="" />
         {levels.map((level) => {
           const locked = level.index >= unlockedCount;
+          const label = tagalog ? `Antas ${level.index + 1}` : level.label;
           return (
             <button
               key={level.index}
@@ -211,14 +219,14 @@ export default function QuestLevelSelect({
                 }
                 onSelectLevel(level.index);
               }}
-              aria-label={locked ? `${level.label} locked` : `Play ${level.label}`}
+              aria-label={tagalog ? (locked ? `Sarado pa ang ${label}` : `Laruin ang ${label}`) : (locked ? `${label} locked` : `Play ${label}`)}
               aria-disabled={locked}
             >
               <CloudShape />
               {locked ? (
                 <span className="qlm-lock" aria-hidden="true">{"\u{1F512}"}</span>
               ) : null}
-              <span className="qlm-label">{level.label}</span>
+              <span className="qlm-label">{label}</span>
               <span className="qlm-stars">
                 <LevelStarRow stars={levelStars[level.index] ?? 0} />
               </span>

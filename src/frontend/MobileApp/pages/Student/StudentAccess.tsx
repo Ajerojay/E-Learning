@@ -8,10 +8,12 @@ import {
   saveChildDeviceLabel,
   type PinChildMatch,
 } from "../../../../backend/childProgress";
-import { cancelNativeSpeech, speakNative, speakTrackedNative, subscribeAndroidTts } from "../../nativeTts";
+import { cancelNativeSpeech, speakNative, speakTrackedNative, subscribeAndroidTts, tryPlayTagalogPrompt } from "../../nativeTts";
 import { recordChildLoginAttendance } from "../../../../backend/attendance";
 import { childNeedsAvatarPick, getStoredChildAvatar, rememberChildAvatar } from "../../../../backend/childAvatar";
 import { childAvatarById } from "./childAvatars";
+import ChildLanguageSelect from "./ChildLanguageSelect";
+import { getChildLanguage, saveChildLanguage, type ChildLanguage } from "../../../../backend/childLanguage";
 
 function childName(child: PinChildMatch) {
   return getChildDisplayName({
@@ -21,16 +23,23 @@ function childName(child: PinChildMatch) {
   });
 }
 
-type NameSpeechPart = { key: string; childId: string | null; text: string };
+type NameSpeechPart = { childId: string | null; text: string };
+let nameSpeechSequence = 0;
 
-function nameSpeechParts(matches: PinChildMatch[]): NameSpeechPart[] {
-  const parts: NameSpeechPart[] = [
-    { key: "who-0", childId: null, text: "Who is learning? Ask a parent to tap the correct name." },
-  ];
+function hasDuplicateName(child: PinChildMatch, matches: PinChildMatch[]) {
+  const name = childName(child).toLowerCase();
+  return matches.some((other) => other.id !== child.id && childName(other).toLowerCase() === name);
+}
+
+function nameSpeechParts(matches: PinChildMatch[], includeHeading: boolean): NameSpeechPart[] {
+  const parts: NameSpeechPart[] = includeHeading ? [
+    { childId: null, text: "Who is learning? Ask a parent to tap the correct name." },
+  ] : [];
   matches.forEach((child, index) => {
     const name = childName(child);
     const last = index === matches.length - 1 && matches.length > 1;
-    parts.push({ key: `who-${index + 1}`, childId: child.id, text: last ? `Or ${name}.` : `${name}.` });
+    const label = hasDuplicateName(child, matches) ? `Option ${index + 1}. ${name}` : name;
+    parts.push({ childId: child.id, text: last && label === name ? `Or ${name}.` : `${label}.` });
   });
   return parts;
 }
@@ -77,9 +86,10 @@ function scheduleNameHighlights(
 function startWhoIsLearningSpeech(
   matches: PinChildMatch[],
   onHighlight: (childId: string | null) => void,
-  onFinish: () => void
+  onFinish: () => void,
+  includeHeading: boolean,
 ) {
-  const parts = nameSpeechParts(matches);
+  const parts = nameSpeechParts(matches, includeHeading);
   let stopped = false;
   const isStopped = () => stopped;
   let cleanup = () => {};
@@ -96,30 +106,32 @@ function startWhoIsLearningSpeech(
 
   const nativeReady = Boolean(window.AndroidTts?.isReady?.());
   if (nativeReady && typeof window.AndroidTts?.speakTracked === "function") {
-    let backupStop = () => {};
-    const probe = window.setTimeout(() => {
-      if (stopped) return;
-      backupStop = scheduleNameHighlights(parts, onHighlight, finish, isStopped);
-    }, 1000);
-    const unsubscribe = subscribeAndroidTts((utteranceId, event) => {
-      if (stopped) return;
-      const partIndex = parts.findIndex((part) => part.key === utteranceId);
-      if (partIndex < 0) return;
-      window.clearTimeout(probe);
-      backupStop();
-      backupStop = () => {};
-      if (event === "start") onHighlight(parts[partIndex].childId);
-      const isLast = partIndex === parts.length - 1;
-      if (isLast && (event === "done" || event === "error" || event === "stop")) finish();
-    });
-    parts.forEach((part, index) => {
-      speakTrackedNative(part.text, part.key, { interrupt: index === 0, rate: 0.95, pitch: 1.3 });
+    const sequence = ++nameSpeechSequence;
+    let index = 0;
+    let watchdog = 0;
+    const utteranceId = () => `who-${sequence}-${index}`;
+    const advance = () => {
+      window.clearTimeout(watchdog);
+      index += 1;
+      speakNext();
+    };
+    const unsubscribe = subscribeAndroidTts((id, event) => {
+      if (stopped || id !== utteranceId()) return;
+      if (event !== "start") advance();
     });
     cleanup = () => {
-      window.clearTimeout(probe);
-      backupStop();
+      window.clearTimeout(watchdog);
       unsubscribe();
     };
+    function speakNext() {
+      if (stopped) return;
+      const part = parts[index];
+      if (!part) return finish();
+      onHighlight(part.childId);
+      watchdog = window.setTimeout(advance, estimateSpeechMs(part.text) * 2 + 2000);
+      speakTrackedNative(part.text, utteranceId(), { interrupt: true, rate: 0.95, pitch: 1.3, force: true });
+    }
+    speakNext();
   } else if (nativeReady && window.AndroidTts) {
     const text = parts.map((part) => part.text).join(" ");
     if (speakNative(text, { interrupt: true, rate: 0.95, pitch: 1.3 })) {
@@ -221,6 +233,7 @@ function SpeakerIcon() {
 
 export default function StudentAccess() {
   const [pin, setPin] = useState("");
+  const [language, setLanguage] = useState<ChildLanguage | null>(null);
   const [busy, setBusy] = useState(false);
   const [pinError, setPinError] = useState<"incorrect" | "setup" | "retry" | null>(null);
   const [pinMatches, setPinMatches] = useState<PinChildMatch[] | null>(null);
@@ -249,22 +262,35 @@ export default function StudentAccess() {
     const generation = ++speechGeneration.current;
     setNamesPlaying(true);
     setSpokenChildId(null);
-    speechStopRef.current = startWhoIsLearningSpeech(
-      matches,
-      (childId) => {
-        if (speechGeneration.current === generation) setSpokenChildId(childId);
-      },
-      () => {
-        if (speechGeneration.current !== generation) return;
-        speechStopRef.current = null;
-        setNamesPlaying(false);
-        setSpokenChildId(null);
-      }
-    );
-  }, []);
+    const speakNames = (includeHeading: boolean) => {
+      if (speechGeneration.current !== generation) return;
+      speechStopRef.current = startWhoIsLearningSpeech(
+        matches,
+        (childId) => {
+          if (speechGeneration.current === generation) setSpokenChildId(childId);
+        },
+        () => {
+          if (speechGeneration.current !== generation) return;
+          speechStopRef.current = null;
+          setNamesPlaying(false);
+          setSpokenChildId(null);
+        },
+        includeHeading,
+      );
+    };
+    const promptLanguage = language ?? (matches.every((child) => getChildLanguage(child.id) === "tl") ? "tl" : "en");
+    if (tryPlayTagalogPrompt(["whos_learning"], () => speakNames(false), () => speakNames(true), {
+      language: promptLanguage,
+    })) {
+      speechStopRef.current = cancelNativeSpeech;
+    } else {
+      speakNames(true);
+    }
+  }, [language]);
 
   const enterChild = useCallback(async (child: PinChildMatch, childPin: string) => {
     await activateChildPinSession(child, childPin);
+    if (language) saveChildLanguage(child.id, language);
     saveChildDeviceLabel(child.id);
     rememberChildAvatar(child.id, child.avatar);
     sessionStorage.setItem(`studentGreetingPending:${child.id}`, "1");
@@ -283,7 +309,7 @@ export default function StudentAccess() {
         needsAvatar,
       },
     });
-  }, [navigate]);
+  }, [language, navigate]);
 
   const handleInput = (num: string) => {
     if (choosingName || busy || pin.length >= 4) return;
@@ -394,66 +420,77 @@ export default function StudentAccess() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [busy, choosingName]);
 
+  const textLanguage = language ?? (choosingName && pinMatches?.every((child) => getChildLanguage(child.id) === "tl") ? "tl" : "en");
+  const t = (english: string, tagalog: string) => textLanguage === "tl" ? tagalog : english;
+
   return (
-    <div className="lockscreen">
-      <button
-        className="access-back-btn"
-        onClick={() => (choosingName ? handleChooseDifferentPin() : navigate("/"))}
-      >
-        {choosingName ? "\u2190 Different PIN" : fromStudent ? "\u2190 Exit Student Mode" : "\u2190 Parent Login"}
-      </button>
+    <div className="lockscreen" lang={textLanguage}>
+      <div className="access-top-actions">
+        <button
+          className="access-back-btn"
+          onClick={() => (choosingName ? handleChooseDifferentPin() : navigate("/"))}
+        >
+          {"\u2190 "}{choosingName ? t("Different PIN", "Ibang PIN") : fromStudent ? t("Exit Student Mode", "Lumabas sa Student Mode") : t("Parent Login", "Login ng Magulang")}
+        </button>
+        {!choosingName && (
+          <div className="access-language">
+            <ChildLanguageSelect value={language} disabled={busy} onChange={setLanguage} />
+          </div>
+        )}
+      </div>
 
       {choosingName ? (
-        <>
+        <section className="child-chooser" aria-labelledby="child-chooser-title">
           <div className="access-heading">
             <span className="access-mascot" aria-hidden="true">&#128107;</span>
-            <h1 className="lock-title">Who is learning?</h1>
-            <p>Ask a parent to tap the correct name.</p>
+            <h1 className="lock-title" id="child-chooser-title">{t("Who is learning?", "Sino ang mag-aaral?")}</h1>
+            <p>{t("Ask a parent to choose your profile.", "Magpatulong sa magulang na piliin ang profile mo.")}</p>
             <button
               type="button"
               className={`hear-names-btn${namesPlaying ? " is-playing" : ""}`}
-              aria-label="Hear names"
               onClick={() => pinMatches && playNames(pinMatches)}
             >
               <span className="hear-names-icon"><SpeakerIcon /></span>
-              Hear names
+              {namesPlaying ? t("Replay names", "Ulitin ang mga pangalan") : t("Hear names", "Pakinggan ang mga pangalan")}
             </button>
           </div>
 
-          <div className="child-name-list" role="list">
-            {pinMatches?.map((child) => {
+          <ul className="child-name-list">
+            {pinMatches?.map((child, index) => {
               const name = childName(child);
               const avatar = childAvatarById(child.avatar || getStoredChildAvatar(child.id));
               const spoken = spokenChildId === child.id;
+              const duplicate = hasDuplicateName(child, pinMatches);
               return (
-              <button
-                key={child.id}
-                ref={(node) => { cardRefs.current[child.id] = node; }}
-                type="button"
-                className={`child-name-btn${spoken ? " is-spoken" : ""}`}
-                role="listitem"
-                aria-current={spoken ? "true" : undefined}
-                disabled={busy}
-                onClick={() => void handlePickChild(child)}
-              >
-                {avatar && <img className="child-name-avatar" src={avatar.src} alt="" />}
-                <span className="child-name-label">{name}</span>
-                {spoken && (
-                  <span className="child-name-speaking" aria-hidden="true">
-                    <SpeakerIcon />
-                  </span>
-                )}
-              </button>
+                <li key={child.id}>
+                  <button
+                    ref={(node) => { cardRefs.current[child.id] = node; }}
+                    type="button"
+                    className={`child-name-btn${spoken ? " is-spoken" : ""}`}
+                    aria-current={spoken ? "true" : undefined}
+                    disabled={busy}
+                    onClick={() => void handlePickChild(child)}
+                  >
+                    {avatar
+                      ? <img className="child-name-avatar" src={avatar.src} alt="" />
+                      : <span className="child-name-avatar child-name-initial" aria-hidden="true">{Array.from(name)[0]}</span>}
+                    <span className="child-name-label">
+                      {name}
+                      {duplicate && <small>{t("Option", "Pagpipilian")} {index + 1}</small>}
+                    </span>
+                    <span className="child-name-speaking" aria-hidden="true">{spoken ? <SpeakerIcon /> : "›"}</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
-        </>
+          </ul>
+        </section>
       ) : (
         <>
           <div className="access-heading">
             <span className="access-mascot" aria-hidden="true">&#129528;</span>
-            <h1 className="lock-title">Enter Your PIN</h1>
-            <p>{busy ? "Checking your PIN..." : "Tap the four numbers to start learning!"}</p>
+            <h1 className="lock-title">{t("Enter Your PIN", "Ilagay ang iyong PIN")}</h1>
+            <p>{busy ? t("Checking your PIN...", "Sinusuri ang PIN mo…") : t("Tap the four numbers to start learning!", "Pindutin ang apat na numero para magsimulang mag-aral!")}</p>
           </div>
 
           <div className={`pin-dots ${pinError ? "has-error" : ""}`}>
@@ -470,16 +507,16 @@ export default function StudentAccess() {
               <section className="pin-error-card" role="alertdialog" aria-modal="true" aria-live="assertive" aria-labelledby="pin-error-title">
                 <span className="pin-error-mascot" aria-hidden="true">🧸</span>
                 <span>
-                <strong id="pin-error-title">{pinError === "incorrect" ? "Oops! That PIN doesn't match" : pinError === "retry" ? "Could not check your PIN" : "Let's ask a parent"}</strong>
+                <strong id="pin-error-title">{pinError === "incorrect" ? t("Oops! That PIN doesn't match", "Oops! Mali ang PIN") : pinError === "retry" ? t("Could not check your PIN", "Hindi nasuri ang PIN mo") : t("Let's ask a parent", "Magpatulong tayo sa magulang")}</strong>
                 <small>
                   {pinError === "incorrect"
-                    ? "Try your four numbers again, or ask your parent for help."
-                    : pinError === "retry" ? "Please try entering your four-digit PIN again."
-                    : "A parent needs to sign in online once to set up your PIN on this device."}
+                    ? t("Try your four numbers again, or ask your parent for help.", "Subukan ulit ang apat na numero, o magpatulong sa magulang.")
+                    : pinError === "retry" ? t("Please try entering your four-digit PIN again.", "Ilagay ulit ang apat na numero ng PIN mo.")
+                    : t("A parent needs to sign in online once to set up your PIN on this device.", "Kailangang mag-login online ang magulang para i-set up ang PIN mo sa device na ito.")}
                 </small>
                 </span>
                 <button type="button" onClick={() => setPinError(null)}>
-                  {pinError === "setup" ? "Got It" : "Try Again"}
+                  {pinError === "setup" ? t("Got It", "Sige") : t("Try Again", "Subukan ulit")}
                 </button>
               </section>
             </div>

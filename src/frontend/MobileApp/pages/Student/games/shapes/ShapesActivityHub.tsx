@@ -3,7 +3,6 @@ import ActivityHub from "../shared/ActivityHub";
 const GAMES = [
   {
     id: "house",
-    title: "Build the House",
     blurb: "Drag shapes onto the roof, window, and door.",
     emoji: "🏠",
     tint: "#dff6c9",
@@ -11,7 +10,6 @@ const GAMES = [
   },
   {
     id: "shadow",
-    title: "Shadow Match",
     blurb: "Drag each toy onto its matching shadow.",
     emoji: "⭐",
     tint: "#d7e6f8",
@@ -19,7 +17,6 @@ const GAMES = [
   },
   {
     id: "trace",
-    title: "Tracing the Stars",
     blurb: "Follow the glowing star around the shape.",
     emoji: "✨",
     tint: "#e8dcff",

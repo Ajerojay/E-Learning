@@ -26,7 +26,7 @@ import {
 
 import gameBg from "../../images/shapes-bg.jpg";
 import bearImg from "../../images/bear-3.png";
-import { speakKidPrompt, speakNative } from "../../../../nativeTts";
+import { speakKidPrompt, speakNative, tryPlayTagalogPrompt } from "../../../../nativeTts";
 import { useQuestLevelGate, useStarTimeUp, useWrongAttemptGameOver } from "../shared/questLevelMap";
 import { ShapesMiniChrome, shapesNextLevelButtons } from "./ShapesMiniChrome";
 import { useColorsMiniClock } from "../shared/useColorsMiniClock";
@@ -291,6 +291,7 @@ export default function ShapesQuestPage() {
   const SHAPES_GAME_INTRO: LevelIntroContent = {
     title: "Build the House!",
     subtitle: "Drag each shape to the roof, window, or door.",
+    gameId: "house",
     speech: "Build the house! Drag each shape to the roof, window, or door.",
     compact: true,
   };
@@ -446,7 +447,7 @@ setMessage(randomHappy);
 
 setMessage(randomEncourage);
 
-speakFeedback("Try again!");
+speakFeedback("Try again!", "wrong");
 
   const pctForLevel = Math.round(
     ((levelIndex + progress / total) / levels.length) * 100
@@ -702,7 +703,8 @@ speakFeedback("Try again!");
   };
 
   
-  const speakFeedback = (text: string) => {
+  const speakFeedback = (text: string, recording?: string) => {
+    if (soundEnabled && recording && tryPlayTagalogPrompt([recording], () => {}, () => speakFeedback(text))) return;
   try {
     if (!soundEnabled) return;
     if (speakNative(text, { interrupt: true, rate: 0.9, pitch: 1.2 })) return;
@@ -769,9 +771,7 @@ speakFeedback("Try again!");
 
   return (
     <div className="sq-page-bg ssm ssm--house" ref={pageRef} style={{ backgroundImage: `url(${gameBg})` }}>
-      <ShapesMiniChrome
-        mapTitle="Shape Quest"
-        mapOpen={mapOpen}
+      <ShapesMiniChrome        mapOpen={mapOpen}
         setMapOpen={setMapOpen}
         unlockedCount={unlockedCount}
         levelStars={levelStars}

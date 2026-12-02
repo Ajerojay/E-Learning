@@ -7,7 +7,7 @@ export function offlineBuildPlugin(): Plugin {
     name: "learnease-offline-shell",
     enforce: "post",
     generateBundle(_options, bundle) {
-      const files = Object.keys(bundle).filter(name => name.startsWith("assets/") && /\.(js|css|png|jpe?g|svg|webp|woff2?|mp3)$/i.test(name));
+      const files = Object.keys(bundle).filter(name => name.startsWith("assets/") && /\.(js|css|png|jpe?g|svg|webp|woff2?|mp3|m4a)$/i.test(name));
       const version = createHash("sha256").update(files.sort().join("\n")).digest("hex").slice(0, 16);
       this.emitFile({ type: "asset", fileName: "sw.js", source: `
 const CACHE_PREFIX = 'learnease-shell-v2-';

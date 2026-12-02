@@ -10,7 +10,6 @@ import { LiveStarHud } from "../shared/LevelStars";
 import GameExitGesture from "../shared/GameExitGesture";
 
 export function PhonicsMiniChrome({
-  mapTitle,
   mapOpen,
   setMapOpen,
   unlockedCount,
@@ -31,7 +30,6 @@ export function PhonicsMiniChrome({
   tried = false,
   wrong = 0,
 }: {
-  mapTitle: string;
   mapOpen: boolean;
   setMapOpen: (open: boolean) => void;
   unlockedCount: number;
@@ -58,8 +56,7 @@ export function PhonicsMiniChrome({
     <>
       {mapOpen && (
         <QuestLevelSelect
-          title={mapTitle}
-          unlockedCount={unlockedCount}
+          gameId={intro.gameId}          unlockedCount={unlockedCount}
           levelStars={levelStars}
           onSelectLevel={(index) => {
             onSelectLevel(index);

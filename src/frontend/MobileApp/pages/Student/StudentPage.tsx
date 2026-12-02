@@ -12,6 +12,8 @@ import { getStudentGameAccess } from "../../../../backend/studentGameAccess";
 import { isActivityOpen } from "../../../../backend/activityConfig";
 import type { SubjectKey } from "../../../../backend/childProgress";
 import { cancelNativeSpeech, speakKidPrompt } from "../../nativeTts";
+import ChildLanguageSelect from "./ChildLanguageSelect";
+import { getChildLanguage, saveChildLanguage, tagalogSubjectNames } from "../../../../backend/childLanguage";
 import { holdChildMusic, releaseChildMusic } from "../../../../backend/childMusic";
 import ChildMusicToggle from "./ChildMusicToggle";
 
@@ -24,6 +26,8 @@ export default function StudentPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const selectedChild = location.state as { childId?: string; childFirstName?: string } | null;
+  const [instructionChildId, setInstructionChildId] = useState(() => localStorage.getItem("activeChildId"));
+  const [instructionLanguage, setInstructionLanguage] = useState(() => getChildLanguage(instructionChildId));
   const [childFirstName, setChildFirstName] = useState(() => {
     const childId = localStorage.getItem("activeChildId");
     if (selectedChild?.childId && selectedChild.childId === childId && selectedChild.childFirstName) {
@@ -98,6 +102,8 @@ export default function StudentPage() {
       }
       const childId = await getOrCreateActiveChildId();
       if (!childId) return;
+      setInstructionChildId(childId);
+      setInstructionLanguage(getChildLanguage(childId));
       void restoreQuestLevelResults(childId).then(() => {
         if (typeof navigator === "undefined" || navigator.onLine) {
           void syncLocalQuestStars(childId);
@@ -159,20 +165,50 @@ export default function StudentPage() {
     const greetingPending = Boolean(greetingKey && sessionStorage.getItem(greetingKey) === "1");
     if (!name || name === "Child" || greetedRef.current || !greetingPending) return;
 
-    const resumeMusic = () => releaseChildMusic();
+    let holding = false;
+    let cancelled = false;
+    const resumeMusic = () => {
+      if (!holding) return;
+      holding = false;
+      releaseChildMusic();
+    };
 
     const timer = window.setTimeout(() => {
       if (greetedRef.current) return;
       greetedRef.current = true;
       sessionStorage.removeItem(greetingKey);
       holdChildMusic();
+      holding = true;
+      if (getChildLanguage(childId) === "tl") {
+        speakKidPrompt("Hi!", {
+          recordings: ["hi_dashboard"],
+          onEnd: () => {
+            if (cancelled) return;
+            speakKidPrompt(`${name}!`, {
+              interrupt: false,
+              onEnd: () => {
+                if (cancelled) return;
+                speakKidPrompt("What would you like to learn today?", {
+                  recordings: ["what_learn"],
+                  onEnd: resumeMusic,
+                });
+              },
+            });
+          },
+        });
+        return;
+      }
       speakKidPrompt(`Hi, ${name}! What would you like to learn today?`, {
         interrupt: true,
         onEnd: resumeMusic,
       });
     }, 650);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      resumeMusic();
+    };
   }, [childFirstName]);
 
   useEffect(() => {
@@ -197,12 +233,14 @@ export default function StudentPage() {
 
     speakKidPrompt("Are you sure you want to quit?", {
       interrupt: true,
+      recordings: ["quit"],
       ...voice,
       onEnd: () => {
         if (cancelled) return;
         show("stay");
         speakKidPrompt("Keep Learning.", {
           interrupt: false,
+          recordings: ["stay"],
           ...voice,
           onStart: () => show("stay"),
           onEnd: () => {
@@ -210,6 +248,7 @@ export default function StudentPage() {
             show("quit");
             speakKidPrompt("Yes, Quit.", {
               interrupt: false,
+              recordings: ["leave"],
               ...voice,
               onStart: () => show("quit"),
               onEnd: () => show(null),
@@ -245,8 +284,10 @@ export default function StudentPage() {
     navigate("/student-access", { state: { fromStudent: true } });
   };
 
+  const t = (english: string, tagalog: string) => instructionLanguage === "tl" ? tagalog : english;
+
   return (
-    <div className="student-page">
+    <div className="student-page" lang={instructionLanguage ?? "en"}>
 
       {/* BACK BUTTON */}
       <button
@@ -254,7 +295,7 @@ export default function StudentPage() {
         onClick={() => setQuitConfirmationOpen(true)}
       >
         <span className="student-back-arrow" aria-hidden="true">&#8592;</span>
-        <span className="student-back-label">Back</span>
+        <span className="student-back-label">{t("Back", "Bumalik")}</span>
       </button>
 
       {/* HEADER */}
@@ -268,13 +309,22 @@ export default function StudentPage() {
 
       <section className="student-welcome">
         <span className="welcome-sparkle" aria-hidden="true">&#10024;</span>
-        <button type="button" className="student-avatar-btn" onClick={openAvatarPicker} aria-label={avatarSrc ? "Change your avatar" : "Choose your avatar"}>
+        <button type="button" className="student-avatar-btn" onClick={openAvatarPicker} aria-label={avatarSrc ? t("Change your avatar", "Palitan ang iyong avatar") : t("Choose your avatar", "Piliin ang iyong avatar")}>
           <img className="student-avatar-badge" src={avatarSrc || logo} alt="" />
           <span className="student-avatar-edit" aria-hidden="true"><Pencil strokeWidth={2.6} /></span>
         </button>
-        <h1 className="student-title">Hi, {childFirstName}! &#128400;</h1>
-        <p>What would you like to learn today?</p>
-        {location.state?.blockedGame && <p className="student-access-note">That activity is currently locked by your teacher.</p>}
+        <h1 className="student-title">{t("Hi,", "Kumusta,")} {childFirstName}! &#128400;</h1>
+        <p>{t("What would you like to learn today?", "Ano ang gusto mong matutuhan ngayon?")}</p>
+        <ChildLanguageSelect
+          value={instructionLanguage}
+          disabled={!instructionChildId}
+          onChange={(language) => {
+            if (!instructionChildId || !language) return;
+            saveChildLanguage(instructionChildId, language);
+            setInstructionLanguage(language);
+          }}
+        />
+        {location.state?.blockedGame && <p className="student-access-note">{t("That activity is currently locked by your teacher.", "Naka-lock pa ng guro mo ang larong ito.")}</p>}
       </section>
 
       {/* GRID */}
@@ -285,11 +335,11 @@ export default function StudentPage() {
             type="button"
             className={`cloud-card ${item.key}`}
             onClick={() => navigate(`/lesson/${item.key}`)}
-            aria-label={`Open ${item.name} lesson`}
+            aria-label={t(`Open ${item.name} lesson`, `Buksan ang aralin sa ${tagalogSubjectNames[item.key as SubjectKey]}`)}
           >
             <div className="cloud-icon">{item.icon}</div>
-            <div className="cloud-text">{item.name}</div>
-            <span className="lesson-go" aria-hidden="true">Play &#8594;</span>
+            <div className="cloud-text">{t(item.name, tagalogSubjectNames[item.key as SubjectKey])}</div>
+            <span className="lesson-go" aria-hidden="true">{t("Play", "Maglaro")} &#8594;</span>
           </button>
         ))}
       </div>
@@ -300,22 +350,22 @@ export default function StudentPage() {
             <div className="student-quit-bear" aria-hidden="true">
               <img src={logo} alt="" />
             </div>
-            <h2 id="student-quit-title">Are you sure you want to quit?</h2>
-            <p>Back to the PIN screen.</p>
+            <h2 id="student-quit-title">{t("Are you sure you want to quit?", "Sigurado ka bang gusto mong lumabas?")}</h2>
+            <p>{t("Back to the PIN screen.", "Babalik ka sa PIN screen.")}</p>
             <div className="student-quit-actions">
               <button
                 type="button"
                 className={`student-quit-stay${quitHighlight === "stay" ? " is-lit" : ""}`}
                 onClick={() => setQuitConfirmationOpen(false)}
               >
-                Keep Learning
+                {t("Keep Learning", "Magpatuloy sa pag-aaral")}
               </button>
               <button
                 type="button"
                 className={`student-quit-confirm${quitHighlight === "quit" ? " is-lit" : ""}`}
                 onClick={confirmQuit}
               >
-                Yes, Quit
+                {t("Yes, Quit", "Oo, lumabas")}
               </button>
             </div>
           </section>
